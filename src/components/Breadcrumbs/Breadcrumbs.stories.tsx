@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { MouseEvent } from "react";
+import { fn } from "storybook/test";
 import { Breadcrumbs } from "./Breadcrumbs";
 
 const meta: Meta<typeof Breadcrumbs> = {
@@ -63,6 +65,32 @@ export const FiveLevels: Story = {
       { label: "Breadcrumb", href: "#" },
       { label: "Breadcrumb", href: "#" },
       { label: "Breadcrumb" },
+    ],
+  },
+};
+
+// onClick でのクライアントサイドナビゲーション（SPA ルーター等）
+// 各リンクの onClick で preventDefault してルーティングを差し込む例。
+// クリックは Actions パネルに記録される。最後（現在ページ）の項目はクリックできない。
+const onCrumbClick = fn();
+
+const handleCrumbClick =
+  (path: string) => (event: MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    onCrumbClick(path);
+  };
+
+export const WithOnClick: Story = {
+  args: {
+    dividerType: "arrow",
+    items: [
+      { label: "Home", href: "#/", onClick: handleCrumbClick("/") },
+      {
+        label: "Library",
+        href: "#/library",
+        onClick: handleCrumbClick("/library"),
+      },
+      { label: "Current page" },
     ],
   },
 };

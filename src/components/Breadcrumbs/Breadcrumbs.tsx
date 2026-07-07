@@ -3,7 +3,7 @@ import React, { ComponentProps } from "react";
 import { cx, RecipeVariantProps, sva } from "../../../styled-system/css";
 
 export const BreadcrumbsStyle = sva({
-  slots: ["root", "list", "item", "link", "current", "separator", "icon"],
+  slots: ["root", "list", "item", "link", "current", "separator"],
   base: {
     root: {
       display: "flex",
@@ -46,26 +46,25 @@ export const BreadcrumbsStyle = sva({
         textStyle: "sd.system.typography.label.large_expanded",
       },
     },
+    // Single fixed-size container shared by every divider type (dot / slash /
+    // arrow) so the row height never changes between variants. The chevron SVG
+    // scales to fill this box rather than dictating a taller row.
     separator: {
       display: "flex",
       alignItems: "center",
       justifyContent: "center",
+      flexShrink: 0,
+      width: "20px",
+      height: "20px",
       textStyle: "sd.system.typography.label.large_compact",
       color: "sd.reference.color.scale.gray.400",
       textAlign: "center",
-      width: "20px",
+      "& svg": {
+        width: "100%",
+        height: "100%",
+      },
       _expanded: {
         textStyle: "sd.system.typography.label.large_expanded",
-      },
-    },
-    icon: {
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "center",
-      color: "sd.reference.color.scale.gray.400",
-      "& svg": {
-        width: "24px",
-        height: "24px",
       },
     },
   },
@@ -86,6 +85,13 @@ export type BreadcrumbsItem = {
   label: string;
   /** Optional href. Omit for the current (last) item, which renders as plain text. */
   href?: string;
+  /**
+   * Click handler for the crumb's link. Fires on the internal anchor, so
+   * consumers can intercept navigation for client-side routing or analytics
+   * (e.g. call `event.preventDefault()` and route with a SPA router).
+   * Not applied to the current (last) item, which is non-interactive.
+   */
+  onClick?: (event: React.MouseEvent<HTMLAnchorElement>) => void;
 };
 
 export type BreadcrumbsProps = Omit<ComponentProps<"nav">, "children"> &
@@ -109,20 +115,17 @@ export const Breadcrumbs = React.forwardRef<HTMLElement, BreadcrumbsProps>(
   ) => {
     const styles = BreadcrumbsStyle({ dividerType });
 
-    const renderSeparator = (key: string) => {
-      if (dividerType === "arrow") {
-        return (
-          <li key={key} className={styles.icon} aria-hidden="true">
-            <SerendieSymbolChevronRight />
-          </li>
-        );
-      }
-      return (
-        <li key={key} className={styles.separator} aria-hidden="true">
-          {dividerType === "slash" ? "/" : "•"}
-        </li>
-      );
-    };
+    const renderSeparator = (key: string) => (
+      <li key={key} className={styles.separator} aria-hidden="true">
+        {dividerType === "arrow" ? (
+          <SerendieSymbolChevronRight />
+        ) : dividerType === "slash" ? (
+          "/"
+        ) : (
+          "•"
+        )}
+      </li>
+    );
 
     return (
       <nav
@@ -146,7 +149,11 @@ export const Breadcrumbs = React.forwardRef<HTMLElement, BreadcrumbsProps>(
                       {item.label}
                     </span>
                   ) : (
-                    <a className={styles.link} href={item.href}>
+                    <a
+                      className={styles.link}
+                      href={item.href}
+                      onClick={item.onClick}
+                    >
                       {item.label}
                     </a>
                   )}
